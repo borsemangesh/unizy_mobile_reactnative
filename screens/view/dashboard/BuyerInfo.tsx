@@ -1,17 +1,16 @@
 import {
   Animated,
-  Dimensions,
   Image,
   ImageBackground,
   Platform,
   StatusBar,
   StyleSheet,
   Text,
+  TouchableOpacity,
   View,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
-import Button from '../../utils/component/Button';
 import { NewCustomToastContainer } from '../../utils/component/NewCustomToastManager';
 
 import AnimatedReanimated, {
@@ -77,8 +76,6 @@ const BuyerInfo = ({ navigation }: BuyerInfoProps) => {
   const [fullName, setFullName] = useState('');
   const [initials, setInitials] = useState('');
   const [profile, setProfile] = useState('');
-
-  const { height } = Dimensions.get('window');
 
   const [slideUp1] = useState(new Animated.Value(0));
 
@@ -175,16 +172,14 @@ const BuyerInfo = ({ navigation }: BuyerInfoProps) => {
       icon: require('../../../assets/images/list4.png'),
     },
   ];
-  const isEmpty = data.length === 0;
-
   const renderItem = ({ item }: { item: ListItem }) => (
     <View style={styles.itemContainer}>
       <View style={styles.hederRowContainer}>
         <View style={styles.imgHolder}>
           <Image source={item.icon} style={styles.icon} resizeMode="cover" />
         </View>
-        <View style={{ width: '90%' }}>
-          <Text allowFontScaling={false} numberOfLines={2} style={styles.title}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text allowFontScaling={false} style={styles.title}>
             {item.id}. {t(item.title)}
           </Text>
         </View>
@@ -246,6 +241,7 @@ const BuyerInfo = ({ navigation }: BuyerInfoProps) => {
         </AnimatedReanimated.View>
 
         <AnimatedReanimated.FlatList
+          style={{ flex: 1 }}
           data={data}
           keyExtractor={item => item.id}
           renderItem={renderItem}
@@ -274,50 +270,38 @@ const BuyerInfo = ({ navigation }: BuyerInfoProps) => {
           contentContainerStyle={[
             styles.listContainer,
             {
-              paddingTop: Platform.OS === 'ios' ? 70 : 70,
-              paddingBottom: Platform.OS === 'ios' ? 200 : 80,
-              // paddingBottom: isEmpty
-              //   ? 10
-              //   : Platform.select({
-              //       ios: height * 0.05, // ⬅ apply padding when list has data
-              //       android: height * 0.04,
-              //     }),
-              flexGrow: 1,
+              paddingTop: 70,
+              paddingBottom: 16,
             },
           ]}
           onScroll={scrollHandler}
           scrollEventThrottle={16}
-          ListFooterComponent={
-            <View style={styles.textbg}>
+        />
+
+        <View
+          style={[
+            styles.bottomFixed,
+            { paddingBottom: Math.max(insets.bottom, 8) + 8 },
+          ]}
+        >
+          <View style={styles.textbg}>
             <Image
               source={require('../../../assets/images/purchase_info.png')}
-              style={{ width: 16, height: 16, marginRight: 8, marginTop: 2 }}
+              style={styles.infoIcon}
             />
-            <View style={{ flex: 1 }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
               <Text allowFontScaling={false} style={styles.importantText1}>
                 {t('important')}
               </Text>
               <Text allowFontScaling={false} style={styles.importantText}>
                 {t('buy_note')}
-                <Text
-                  allowFontScaling={false}
-                  style={styles.importantText1}
-                ></Text>
               </Text>
             </View>
           </View>
-          } 
-        />
 
-        <View style={[styles.bottomFixed,{
-                            paddingBottom:
-                              (Platform.OS === 'ios' ? height * 0.11 : height * 0.12) +
-                              (Platform.OS === 'android' ? insets.bottom : 0),
-                          }]}>
-         
-
-          <Button
-            title={t('buy_button')}
+          <TouchableOpacity
+            activeOpacity={0.7}
+            style={styles.goButton}
             onPress={() =>
               navigation.reset({
                 index: 0,
@@ -332,7 +316,11 @@ const BuyerInfo = ({ navigation }: BuyerInfoProps) => {
                 ],
               })
             }
-          />
+          >
+            <Text allowFontScaling={false} style={styles.goButtonText}>
+              {t('buy_button')}
+            </Text>
+          </TouchableOpacity>
         </View>
       </View>
       <NewCustomToastContainer />
@@ -387,11 +375,10 @@ const styles = StyleSheet.create({
   },
 
   bottomFixed: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    paddingVertical: 10,
+    width: '100%',
+    paddingHorizontal: 20,
+    paddingTop: 8,
+    gap: 12,
   },
   fullScreenContainer: {
     flex: 1,
@@ -399,7 +386,6 @@ const styles = StyleSheet.create({
   unizyText: {
     color: '#FFFFFF',
     fontSize: 20,
-    flex: 1,
     textAlign: 'center',
     fontWeight: '700',
     fontFamily:"Urbanist-SemiBold",
@@ -409,7 +395,6 @@ const styles = StyleSheet.create({
   unizyText1: {
     color: '#FFFFFFCC',
     fontSize: 14,
-    flex: 1,
     textAlign: 'center',
     fontWeight: '500',
     fontFamily: 'Urbanist-Medium',
@@ -419,38 +404,50 @@ const styles = StyleSheet.create({
   },
  
   textbg: {
-    position:'absolute',
-    top:Platform.OS === 'ios' ? 30 : 80,
-    overflow: 'hidden',
-    alignContent: 'center',
-    alignSelf: 'center',
-    width: '90%',
+    alignSelf: 'stretch',
+    width: '100%',
     flexDirection: 'row',
     alignItems: 'flex-start',
-    backgroundColor:
-      'radial-gradient(109.75% 109.75% at 17.5% 6.25%, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.10) 100%)',
-    boxShadow: '0 1.761px 6.897px 0 rgba(0, 0, 0, 0.25)',
-    padding: 6,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    padding: 12,
     borderWidth: 0.5,
-    borderEndEndRadius: 12,
-    borderStartEndRadius: 12,
-    borderTopLeftRadius: 12,
-    borderTopRightRadius: 12,
-    borderBottomStartRadius: 12,
-    borderBlockStartColor: '#ffffff31',
-    borderBlockColor: '#ffffff31',
-    borderTopColor: '#ffffff31',
-    borderBottomColor: '#ffffff31',
-    borderLeftColor: '#ffffff31',
-    borderRightColor: '#ffffff31',
-    marginBottom: 16,
+    borderRadius: 12,
+    borderColor: '#ffffff31',
+  },
+  goButton: {
+    width: '100%',
+    height: 48,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderRadius: 100,
+    backgroundColor: 'rgba(255, 255, 255, 0.56)',
+    borderWidth: 0.5,
+    borderColor: '#ffffff2c',
+  },
+  goButtonText: {
+    color: '#002050ff',
+    textAlign: 'center',
+    fontFamily: 'Urbanist-Medium',
+    fontSize: 17,
+    fontWeight: '500',
+    letterSpacing: 1,
+    opacity: 0.9,
+  },
+  infoIcon: {
+    width: 16,
+    height: 16,
+    marginRight: 8,
+    marginTop: 2,
+    flexShrink: 0,
   },
   importantText: {
     color: '#ccc',
     fontSize: 12,
-    marginBottom: 6,
+    lineHeight: 18,
+    marginBottom: 0,
     fontFamily: 'Urbanist-Medium',
     fontWeight: 500,
+    flexShrink: 1,
   },
   importantText1: {
     color: '#fff',
@@ -463,10 +460,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
+    width: '100%',
   },
   itemContainer: {
-    paddingTop: 20,
-    paddingBottom: 10,
+    paddingTop: 16,
+    paddingBottom: 4,
   },
   icon: {
     width: 24,
