@@ -224,6 +224,90 @@ const EditProfile = ({ navigation }: EditProfileProps) => {
     interpolate(scrollY.value, [0, 300], [0, 10], 'clamp'),
   );
 
+  const fetchUserProfile_refersh = async () => {
+      try {
+      
+        const token = await AsyncStorage.getItem('userToken');
+        const userId = await AsyncStorage.getItem('userId');
+
+        if (!token || !userId) {
+          console.warn('Missing token or user ID in AsyncStorage');
+          return;
+        }
+
+        const url = `${MAIN_URL.baseUrl}user/user-profile/${userId}`;
+
+        const response = await fetch(url, {
+          method: 'GET',
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+        });
+
+        const data = await response.json();
+        if (response.status === 401 || response.status === 403) {
+          // handleForceLogout();
+          setLoading(false);
+          return;
+        }
+
+        if (data.statusCode === 401 || data.statusCode === 403) {
+          // handleForceLogout();
+          setLoading(false);
+          return;
+        }
+
+        if (response.ok) {
+          const user = data.data;
+          console.log('user', user);
+
+          setintialfirstname(user.firstname ?? '');
+          setinitiallastname(user.lastname ?? '');
+
+          setUserMeta({
+            firstname: user.firstname ?? null,
+            lastname: user.lastname ?? null,
+            email: user.email ?? null,
+            student_email: user.student_email ?? null,
+            city: user.city ?? null,
+            postal_code: user.postal_code ?? null,
+            latitude: userMeta.latitude ?? null,
+            longitude: userMeta.longitude,
+            university_name: userMeta.university_name,
+          });
+
+          const profileSnapshot: UserMeta = {
+            firstname: user.firstname ?? '',
+            lastname: user.lastname ?? '',
+            email: user.email ?? '',
+            student_email: user.student_email ?? '',
+            city: user.city ?? '',
+            postal_code: user.postal_code ?? '',
+            latitude: userMeta.latitude ?? null,
+            longitude: userMeta.longitude,
+            university_name: user.university_name ?? '',
+          };
+          setUserMeta(profileSnapshot);
+          setInitialProfile(profileSnapshot);
+
+          setPhoto(user.profile);
+          setOriginalPhoto(user.profile);
+          setInitialEmail(user.student_email ?? '');
+          setInitialPersonalEmail(user.email ?? '');
+        } else {
+          console.warn(
+            'Failed to fetch user profile:',
+            data?.message || response.status,
+          );
+        }
+      } catch (error) {
+        console.error('Error fetching user profile:', error);
+      } finally {
+        setLoading(false);
+      }
+  };
+
   useEffect(() => {
     const fetchUserProfile = async () => {
       try {
@@ -577,6 +661,7 @@ const EditProfile = ({ navigation }: EditProfileProps) => {
         );
         setTimeout(() => {
           setIsPostalCodeValid(false);
+          fetchUserProfile_refersh();
           // navigation.reset({
           //   index: 0,
           //   routes: [
@@ -906,6 +991,7 @@ const EditProfile = ({ navigation }: EditProfileProps) => {
         //setIsUpdateDisabled_personal(true)
         setIsPostalCodeValid(false);
         setTimeout(() => {
+          fetchUserProfile_refersh();
           // navigation.reset({
           //   index: 0,
           //   routes: [
@@ -963,7 +1049,7 @@ const EditProfile = ({ navigation }: EditProfileProps) => {
         //setIsUpdateDisabled_personal(true)
         setIsPostalCodeValid(false);
         setTimeout(() => {
-          
+          fetchUserProfile_refersh();
           // navigation.reset({
           //   index: 0,
           //   routes: [
