@@ -629,6 +629,11 @@ const createPayload: any = {
 
       console.log('Payload: ', createPayload);
 
+      if (Object.keys(formData).length === 0) {
+        showToast(t(Constant.SOMTHING_WENT_WRONG), 'error');
+        return;
+      }
+
       const createRes = await fetch(
         `${MAIN_URL.baseUrl}category/featurelist-update/${shareid}`,
         {

@@ -644,7 +644,12 @@ const PreviewDetailed = ({ navigation }: previewDetailsProps) => {
         'Create Feature Payload:',
         JSON.stringify(createPayload, null, 2),
       );
-  //  return;
+
+      if (Object.keys(formData).length === 0) {
+        showToast(t(Constant.SOMTHING_WENT_WRONG), 'error');
+        return;
+      }
+
       const createRes = await fetch(
         `${MAIN_URL.baseUrl}category/featurelistv2/create`,
         {
