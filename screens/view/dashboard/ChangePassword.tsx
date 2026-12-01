@@ -63,6 +63,174 @@ interface UserMeta {
   confirm_password: string | null;
 }
 
+const PASSWORD_MASK_CHAR = '\u2022';
+
+interface PasswordSelectionRange {
+  start: number;
+  end: number;
+}
+
+const applyMaskedPasswordEdit = (
+  previous: string,
+  incoming: string,
+  selection: PasswordSelectionRange,
+) => {
+  const prevLen = previous.length;
+  const selStart = Math.max(0, Math.min(selection.start, prevLen));
+  const selEnd = Math.max(selStart, Math.min(selection.end, prevLen));
+
+  if (selEnd > selStart) {
+    const inserted = incoming.slice(
+      selStart,
+      Math.max(selStart, incoming.length - (prevLen - selEnd)),
+    );
+    return previous.slice(0, selStart) + inserted + previous.slice(selEnd);
+  }
+
+  if (incoming.length < prevLen) {
+    const deletedCount = prevLen - incoming.length;
+    const deleteStart = Math.max(0, selStart - deletedCount);
+    return previous.slice(0, deleteStart) + previous.slice(selStart);
+  }
+
+  if (incoming.length > prevLen) {
+    const suffixLen = prevLen - selStart;
+    const insertEnd = Math.max(selStart, incoming.length - suffixLen);
+    const inserted = incoming.slice(selStart, insertEnd);
+    return previous.slice(0, selStart) + inserted + previous.slice(selStart);
+  }
+
+  let firstDiff = 0;
+  while (
+    firstDiff < incoming.length &&
+    (incoming[firstDiff] === PASSWORD_MASK_CHAR ||
+      incoming[firstDiff] === previous[firstDiff])
+  ) {
+    firstDiff += 1;
+  }
+  if (firstDiff === incoming.length) {
+    return previous;
+  }
+  let suffix = 0;
+  while (
+    suffix < incoming.length - firstDiff &&
+    (incoming[incoming.length - 1 - suffix] === PASSWORD_MASK_CHAR ||
+      incoming[incoming.length - 1 - suffix] ===
+        previous[prevLen - 1 - suffix])
+  ) {
+    suffix += 1;
+  }
+  const replaced = incoming.slice(firstDiff, incoming.length - suffix);
+  return (
+    previous.slice(0, firstDiff) + replaced + previous.slice(prevLen - suffix)
+  );
+};
+
+const useIosSecurePasswordField = (
+  value: string,
+  onChangeValue: (next: string) => void,
+  isSecure: boolean,
+) => {
+  const inputRef = useRef<TextInput | null>(null);
+  const valueRef = useRef(value);
+  const selectionRef = useRef<PasswordSelectionRange>({
+    start: value.length,
+    end: value.length,
+  });
+
+  useEffect(() => {
+    valueRef.current = value;
+    if (value === '') {
+      selectionRef.current = { start: 0, end: 0 };
+    }
+  }, [value]);
+
+  const handleFocus = () => {
+    if (Platform.OS !== 'ios') {
+      return;
+    }
+    const end = valueRef.current.length;
+    selectionRef.current = { start: end, end };
+  };
+
+  const handleSelectionChange = (event: {
+    nativeEvent: { selection: PasswordSelectionRange; text?: string };
+  }) => {
+    if (Platform.OS !== 'ios') {
+      return;
+    }
+    const nativeText = event.nativeEvent.text;
+    if (
+      typeof nativeText === 'string' &&
+      nativeText.length !== valueRef.current.length
+    ) {
+      return;
+    }
+    selectionRef.current = event.nativeEvent.selection;
+  };
+
+  const handleChangeText = (incoming: string) => {
+    if (Platform.OS !== 'ios') {
+      onChangeValue(incoming);
+      return;
+    }
+
+    if (!isSecure) {
+      valueRef.current = incoming;
+      onChangeValue(incoming);
+      return;
+    }
+
+    const previous = valueRef.current;
+    const prevLen = previous.length;
+    const selStart = Math.max(
+      0,
+      Math.min(selectionRef.current.start, prevLen),
+    );
+    const selEnd = Math.max(
+      selStart,
+      Math.min(selectionRef.current.end, prevLen),
+    );
+    const nextValue = applyMaskedPasswordEdit(previous, incoming, {
+      start: selStart,
+      end: selEnd,
+    });
+
+    valueRef.current = nextValue;
+    if (selEnd > selStart) {
+      const deletedLen = selEnd - selStart;
+      const insertedLen = Math.max(
+        0,
+        incoming.length - (prevLen - deletedLen),
+      );
+      const nextPos = Math.min(selStart + insertedLen, nextValue.length);
+      selectionRef.current = { start: nextPos, end: nextPos };
+    } else {
+      const delta = incoming.length - prevLen;
+      const nextPos = Math.max(
+        0,
+        Math.min(selStart + delta, nextValue.length),
+      );
+      selectionRef.current = { start: nextPos, end: nextPos };
+    }
+
+    onChangeValue(nextValue);
+  };
+
+  const displayValue =
+    Platform.OS === 'ios' && isSecure
+      ? PASSWORD_MASK_CHAR.repeat(value.length)
+      : value;
+
+  return {
+    inputRef,
+    displayValue,
+    handleFocus,
+    handleSelectionChange,
+    handleChangeText,
+  };
+};
+
 const ChangePassword = ({ navigation }: changePasswordProps) => {
      const { width, height } = useWindowDimensions();
       const insets = useSafeAreaInsets();
@@ -75,6 +243,23 @@ const ChangePassword = ({ navigation }: changePasswordProps) => {
   const [showCurrent, setShowCurrent] = useState(false);
   const [showNew, setShowNew] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
+  const currentPasswordField = useIosSecurePasswordField(
+    userMeta.current_password || '',
+    current_password =>
+      setUserMeta(prev => ({ ...prev, current_password })),
+    !showCurrent,
+  );
+  const newPasswordField = useIosSecurePasswordField(
+    userMeta.new_password || '',
+    new_password => setUserMeta(prev => ({ ...prev, new_password })),
+    !showNew,
+  );
+  const confirmPasswordField = useIosSecurePasswordField(
+    userMeta.confirm_password || '',
+    confirm_password =>
+      setUserMeta(prev => ({ ...prev, confirm_password })),
+    !showConfirm,
+  );
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const { t } = useTranslation();
 
@@ -537,12 +722,28 @@ const ChangePassword = ({ navigation }: changePasswordProps) => {
 
               <View style={styles.login_container}>
                 <TextInput
+                  ref={currentPasswordField.inputRef}
                   cursorColor="#F5F5F5"
                   selectionColor="#F5F5F5"
-                  value={userMeta.current_password || ''}
-                  secureTextEntry={!showCurrent}
-                  onChangeText={text =>
-                    setUserMeta(prev => ({ ...prev, current_password: text }))
+                  value={currentPasswordField.displayValue}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  spellCheck={false}
+                  clearTextOnFocus={false}
+                  contextMenuHidden={Platform.OS === 'ios' && !showCurrent}
+                  smartInsertDelete={
+                    Platform.OS === 'ios' ? false : undefined
+                  }
+                  textContentType={
+                    Platform.OS === 'ios' ? 'oneTimeCode' : 'none'
+                  }
+                  autoComplete="off"
+                  importantForAutofill="no"
+                  onFocus={currentPasswordField.handleFocus}
+                  onSelectionChange={currentPasswordField.handleSelectionChange}
+                  onChangeText={currentPasswordField.handleChangeText}
+                  secureTextEntry={
+                    Platform.OS === 'ios' ? false : !showCurrent
                   }
                   style={styles.input}
                   placeholder={t('enter_current_password')}
@@ -572,13 +773,27 @@ const ChangePassword = ({ navigation }: changePasswordProps) => {
 
               <View style={styles.login_container}>
                 <TextInput
+                  ref={newPasswordField.inputRef}
                   cursorColor="#F5F5F5"
                   selectionColor="#F5F5F5"
-                  value={userMeta.new_password || ''}
-                  secureTextEntry={!showNew}
-                  onChangeText={text =>
-                    setUserMeta(prev => ({ ...prev, new_password: text }))
+                  value={newPasswordField.displayValue}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  spellCheck={false}
+                  clearTextOnFocus={false}
+                  contextMenuHidden={Platform.OS === 'ios' && !showNew}
+                  smartInsertDelete={
+                    Platform.OS === 'ios' ? false : undefined
                   }
+                  textContentType={
+                    Platform.OS === 'ios' ? 'oneTimeCode' : 'none'
+                  }
+                  autoComplete="off"
+                  importantForAutofill="no"
+                  onFocus={newPasswordField.handleFocus}
+                  onSelectionChange={newPasswordField.handleSelectionChange}
+                  onChangeText={newPasswordField.handleChangeText}
+                  secureTextEntry={Platform.OS === 'ios' ? false : !showNew}
                   style={styles.input}
                   placeholder={t('enter_new_password')}
                   placeholderTextColor="rgba(255, 255, 255, 0.48)"
@@ -606,12 +821,30 @@ const ChangePassword = ({ navigation }: changePasswordProps) => {
               </Text>
               <View style={[styles.login_container]}>
                 <TextInput
+                  ref={confirmPasswordField.inputRef}
                   cursorColor="#F5F5F5"
                   selectionColor="#F5F5F5"
-                  value={userMeta.confirm_password || ''}
-                  secureTextEntry={!showConfirm}
-                  onChangeText={text =>
-                    setUserMeta(prev => ({ ...prev, confirm_password: text }))
+                  value={confirmPasswordField.displayValue}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  spellCheck={false}
+                  clearTextOnFocus={false}
+                  contextMenuHidden={Platform.OS === 'ios' && !showConfirm}
+                  smartInsertDelete={
+                    Platform.OS === 'ios' ? false : undefined
+                  }
+                  textContentType={
+                    Platform.OS === 'ios' ? 'oneTimeCode' : 'none'
+                  }
+                  autoComplete="off"
+                  importantForAutofill="no"
+                  onFocus={confirmPasswordField.handleFocus}
+                  onSelectionChange={
+                    confirmPasswordField.handleSelectionChange
+                  }
+                  onChangeText={confirmPasswordField.handleChangeText}
+                  secureTextEntry={
+                    Platform.OS === 'ios' ? false : !showConfirm
                   }
                   style={styles.input}
                   placeholder={t('enter_confirm_password')}
