@@ -1,3 +1,5 @@
+
+
 import { BlurView } from '@react-native-community/blur';
 import {
   RouteProp,
@@ -94,36 +96,188 @@ const buildSquadCode = (raw: string) => {
   return `${prefix}${SQUAD_CODE_SUFFIX}`;
 };
 
-const resolveSecurePassword = (
+const MAX_SIGNUP_PASSWORD_LENGTH = 20;
+const PASSWORD_MASK_CHAR = '\u2022';
+
+interface PasswordSelectionRange {
+  start: number;
+  end: number;
+}
+
+/**
+ * Maps an edit on the iOS masked bullet display string back onto the real
+ * password string using the pre-edit selection range.
+ */
+const applyMaskedPasswordEdit = (
   previous: string,
   incoming: string,
-  lastKey: string | null,
+  selection: PasswordSelectionRange,
 ) => {
-  const clip = (value: string) => value.slice(0, 20);
-  if (!previous) {
-    return clip(incoming);
+  const clip = (value: string) => value.slice(0, MAX_SIGNUP_PASSWORD_LENGTH);
+  const prevLen = previous.length;
+  const selStart = Math.max(0, Math.min(selection.start, prevLen));
+  const selEnd = Math.max(selStart, Math.min(selection.end, prevLen));
+
+  if (selEnd > selStart) {
+    const inserted = incoming.slice(
+      selStart,
+      Math.max(selStart, incoming.length - (prevLen - selEnd)),
+    );
+    return clip(
+      previous.slice(0, selStart) + inserted + previous.slice(selEnd),
+    );
   }
-  if (incoming === previous || incoming.startsWith(previous)) {
-    return clip(incoming);
+
+  if (incoming.length < prevLen) {
+    const deletedCount = prevLen - incoming.length;
+    const deleteStart = Math.max(0, selStart - deletedCount);
+    return previous.slice(0, deleteStart) + previous.slice(selStart);
   }
-  if (
-    lastKey === 'Backspace' &&
-    previous.startsWith(incoming) &&
-    previous.length - incoming.length === 1
+
+  if (incoming.length > prevLen) {
+    const suffixLen = prevLen - selStart;
+    const insertEnd = Math.max(selStart, incoming.length - suffixLen);
+    const inserted = incoming.slice(selStart, insertEnd);
+    return clip(
+      previous.slice(0, selStart) + inserted + previous.slice(selStart),
+    );
+  }
+
+  let firstDiff = 0;
+  while (
+    firstDiff < incoming.length &&
+    (incoming[firstDiff] === PASSWORD_MASK_CHAR ||
+      incoming[firstDiff] === previous[firstDiff])
   ) {
-    return incoming;
+    firstDiff += 1;
   }
-  // Secure fields report a wiped value when one character is edited.
-  if (lastKey === 'Backspace') {
-    return previous.slice(0, -1);
+  if (firstDiff === incoming.length) {
+    return previous;
   }
-  if (incoming.length === 1) {
-    return clip(previous + incoming);
+  let suffix = 0;
+  while (
+    suffix < incoming.length - firstDiff &&
+    (incoming[incoming.length - 1 - suffix] === PASSWORD_MASK_CHAR ||
+      incoming[incoming.length - 1 - suffix] ===
+        previous[prevLen - 1 - suffix])
+  ) {
+    suffix += 1;
   }
-  if (incoming.length > previous.length) {
-    return clip(incoming);
-  }
-  return previous;
+  const replaced = incoming.slice(firstDiff, incoming.length - suffix);
+  return clip(
+    previous.slice(0, firstDiff) + replaced + previous.slice(prevLen - suffix),
+  );
+};
+
+/**
+ * On iOS, renders masked password characters directly when hidden so UIKit
+ * `UITextField` never triggers `secureTextEntry` clear-on-focus wipes or
+ * flicker, while leaving Android `secureTextEntry` and `onChangeText` untouched.
+ */
+const useIosSecurePasswordField = (
+  value: string,
+  onChangeValue: React.Dispatch<React.SetStateAction<string>>,
+  isSecure: boolean,
+) => {
+  const inputRef = useRef<TextInput | null>(null);
+  const valueRef = useRef(value);
+  const selectionRef = useRef<PasswordSelectionRange>({
+    start: value.length,
+    end: value.length,
+  });
+
+  useEffect(() => {
+    valueRef.current = value;
+    if (value === '') {
+      selectionRef.current = { start: 0, end: 0 };
+    }
+  }, [value]);
+
+  const handleFocus = () => {
+    if (Platform.OS !== 'ios') {
+      return;
+    }
+    const end = valueRef.current.length;
+    selectionRef.current = { start: end, end };
+  };
+
+  const handleSelectionChange = (event: {
+    nativeEvent: { selection: PasswordSelectionRange; text?: string };
+  }) => {
+    if (Platform.OS !== 'ios') {
+      return;
+    }
+    const nativeText = event.nativeEvent.text;
+    if (
+      typeof nativeText === 'string' &&
+      nativeText.length !== valueRef.current.length
+    ) {
+      return;
+    }
+    selectionRef.current = event.nativeEvent.selection;
+  };
+
+  const handleChangeText = (incoming: string) => {
+    if (Platform.OS !== 'ios') {
+      onChangeValue(incoming);
+      return;
+    }
+
+    if (!isSecure) {
+      const clipped = incoming.slice(0, MAX_SIGNUP_PASSWORD_LENGTH);
+      valueRef.current = clipped;
+      onChangeValue(clipped);
+      return;
+    }
+
+    const previous = valueRef.current;
+    const prevLen = previous.length;
+    const selStart = Math.max(
+      0,
+      Math.min(selectionRef.current.start, prevLen),
+    );
+    const selEnd = Math.max(
+      selStart,
+      Math.min(selectionRef.current.end, prevLen),
+    );
+    const nextValue = applyMaskedPasswordEdit(previous, incoming, {
+      start: selStart,
+      end: selEnd,
+    });
+
+    valueRef.current = nextValue;
+    if (selEnd > selStart) {
+      const deletedLen = selEnd - selStart;
+      const insertedLen = Math.max(
+        0,
+        incoming.length - (prevLen - deletedLen),
+      );
+      const nextPos = Math.min(selStart + insertedLen, nextValue.length);
+      selectionRef.current = { start: nextPos, end: nextPos };
+    } else {
+      const delta = incoming.length - prevLen;
+      const nextPos = Math.max(
+        0,
+        Math.min(selStart + delta, nextValue.length),
+      );
+      selectionRef.current = { start: nextPos, end: nextPos };
+    }
+
+    onChangeValue(nextValue);
+  };
+
+  const displayValue =
+    Platform.OS === 'ios' && isSecure
+      ? PASSWORD_MASK_CHAR.repeat(value.length)
+      : value;
+
+  return {
+    inputRef,
+    displayValue,
+    handleFocus,
+    handleSelectionChange,
+    handleChangeText,
+  };
 };
 
 
@@ -429,8 +583,6 @@ useEffect(() => {
   const [signUpusername, setsignUpUsername] = useState('');
   const [signUppassword, setsignUpPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const signUpPasswordKeyRef = useRef<string | null>(null);
-  const confirmPasswordKeyRef = useRef<string | null>(null);
   const [squadCode, setSquadCode] = useState('');
   const [squadStatus, setSquadStatus] = useState<'idle' | 'valid' | 'invalid'>(
     'idle',
@@ -445,6 +597,16 @@ useEffect(() => {
   const [issignUpPasswordVisible, setsignUpIsPasswordVisible] = useState(false);
   const [isConfirmPasswordVisible, setIsConfirmPasswordVisible] =
     useState(false);
+  const signUpPasswordField = useIosSecurePasswordField(
+    signUppassword,
+    setsignUpPassword,
+    !issignUpPasswordVisible,
+  );
+  const confirmPasswordField = useIosSecurePasswordField(
+    confirmPassword,
+    setConfirmPassword,
+    !isConfirmPasswordVisible,
+  );
   const [showInfo, setShowInfo] = useState(false);
 
   const { width, height } = Dimensions.get('window');
@@ -3151,49 +3313,43 @@ useEffect(() => {
                               { marginTop: Platform.OS === 'ios' ? 12 : 12 },
                             ]}
                           >
-                             <TextInput
+                            <TextInput
+                              ref={signUpPasswordField.inputRef}
                               allowFontScaling={false}
                               style={Styles.password_TextInput}
                               placeholder={t('create_password')}
                               placeholderTextColor="rgba(255, 255, 255, 0.48)"
-                              value={signUppassword}
-                              maxLength={20}
+                              value={signUpPasswordField.displayValue}
+                              maxLength={MAX_SIGNUP_PASSWORD_LENGTH}
                               selectionColor="white"
                               cursorColor={'#F5F5F5'}
                               autoCapitalize="none"
                               autoCorrect={false}
                               spellCheck={false}
                               clearTextOnFocus={false}
-                              textContentType="none"
+                              contextMenuHidden={
+                                Platform.OS === 'ios' &&
+                                !issignUpPasswordVisible
+                              }
+                              smartInsertDelete={
+                                Platform.OS === 'ios' ? false : undefined
+                              }
+                              textContentType={
+                                Platform.OS === 'ios' ? 'oneTimeCode' : 'none'
+                              }
                               autoComplete="off"
                               importantForAutofill="no"
-                              onKeyPress={({ nativeEvent }) => {
-                                signUpPasswordKeyRef.current = nativeEvent.key;
-                              }}
-                              // onChangeText={text => {
-                              //   setsignUpPassword(previous =>
-                              //     resolveSecurePassword(
-                              //       previous,
-                              //       text,
-                              //       signUpPasswordKeyRef.current,
-                              //     ),
-                              //   );
-                              // }}
-                              onChangeText={setsignUpPassword}
-                              secureTextEntry={!issignUpPasswordVisible}
-                            /> 
-                           {/* <TextInput
-                              allowFontScaling={false}
-                              style={Styles.password_TextInput}
-                              placeholder={t('create_password')}
-                              placeholderTextColor="rgba(255, 255, 255, 0.48)"
-                              value={signUppassword}
-                              maxLength={20}
-                              selectionColor="white"
-                              cursorColor={'#F5F5F5'}
-                              onChangeText={setsignUpPassword}
-                              secureTextEntry={!issignUpPasswordVisible}
-                            />*/}
+                              onFocus={signUpPasswordField.handleFocus}
+                              onSelectionChange={
+                                signUpPasswordField.handleSelectionChange
+                              }
+                              onChangeText={signUpPasswordField.handleChangeText}
+                              secureTextEntry={
+                                Platform.OS === 'ios'
+                                  ? false
+                                  : !issignUpPasswordVisible
+                              }
+                            />
 
                             <TouchableOpacity
                               onPress={() =>
@@ -3225,6 +3381,7 @@ useEffect(() => {
                             ]}
                           >
                             <TextInput
+                              ref={confirmPasswordField.inputRef}
                               allowFontScaling={false}
                               style={[
                                 Styles.password_TextInput,
@@ -3232,31 +3389,38 @@ useEffect(() => {
                               ]}
                               placeholder={t('confirm_password')}
                               placeholderTextColor="rgba(255, 255, 255, 0.48)"
-                              value={confirmPassword}
-                              maxLength={20}
+                              value={confirmPasswordField.displayValue}
+                              maxLength={MAX_SIGNUP_PASSWORD_LENGTH}
                               cursorColor={'#F5F5F5'}
                               selectionColor="white"
                               autoCapitalize="none"
                               autoCorrect={false}
                               spellCheck={false}
                               clearTextOnFocus={false}
-                              textContentType="none"
+                              contextMenuHidden={
+                                Platform.OS === 'ios' &&
+                                !isConfirmPasswordVisible
+                              }
+                              smartInsertDelete={
+                                Platform.OS === 'ios' ? false : undefined
+                              }
+                              textContentType={
+                                Platform.OS === 'ios' ? 'oneTimeCode' : 'none'
+                              }
                               autoComplete="off"
                               importantForAutofill="no"
-                              onKeyPress={({ nativeEvent }) => {
-                                confirmPasswordKeyRef.current = nativeEvent.key;
-                              }}
-                              // onChangeText={text => {
-                              //   setConfirmPassword(previous =>
-                              //     resolveSecurePassword(
-                              //       previous,
-                              //       text,
-                              //       confirmPasswordKeyRef.current,
-                              //     ),
-                              //   );
-                              // }}
-                              onChangeText={setConfirmPassword}
-                              secureTextEntry={!isConfirmPasswordVisible}
+                              onFocus={confirmPasswordField.handleFocus}
+                              onSelectionChange={
+                                confirmPasswordField.handleSelectionChange
+                              }
+                              onChangeText={
+                                confirmPasswordField.handleChangeText
+                              }
+                              secureTextEntry={
+                                Platform.OS === 'ios'
+                                  ? false
+                                  : !isConfirmPasswordVisible
+                              }
                             />
 
                             <TouchableOpacity
@@ -3329,7 +3493,7 @@ useEffect(() => {
                                   style={Styles.squadLoader}
                                 />
                               ) : squadStatus === 'valid' ? (
-                                <Image source={require('../../../assets/images/success_icon.png')} style={{height: 24,width: 24,marginLeft: 4}} />
+                                <Image source={require('../../../assets/images/success_squadcode_icon.png')} style={{height: 24,width: 24,marginLeft: 4}} />
                               ) : squadStatus === 'invalid' ? (
                                 <Image source={require('../../../assets/images/close_icon.png')} style={{height: 24,width: 24,marginLeft: 4}} />
                               ) : null}
