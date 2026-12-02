@@ -1,3 +1,5 @@
+
+
 import { Platform, StyleSheet } from 'react-native';
 
 export const Styles = StyleSheet.create({
@@ -304,6 +306,12 @@ export const Styles = StyleSheet.create({
     fontSize: 17,
     lineHeight: 22,
     color:'#fff'
+  },
+  passwordDots: {
+    fontSize: 17,
+    lineHeight: 19,
+    letterSpacing: 1,
+    fontWeight: 'normal',
   },
   squadCodeContainer: {
     paddingLeft: 4,
