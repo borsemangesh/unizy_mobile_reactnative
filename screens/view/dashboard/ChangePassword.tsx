@@ -1,3 +1,5 @@
+
+
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Image,
@@ -63,7 +65,8 @@ interface UserMeta {
   confirm_password: string | null;
 }
 
-const PASSWORD_MASK_CHAR = '\u2022';
+const PASSWORD_MASK_CHAR = '\u25CF';
+const PASSWORD_REVEAL_MS = 1200;
 
 interface PasswordSelectionRange {
   start: number;
@@ -137,13 +140,49 @@ const useIosSecurePasswordField = (
     start: value.length,
     end: value.length,
   });
+  const revealTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [revealedIndex, setRevealedIndex] = useState<number | null>(null);
+
+  const clearReveal = () => {
+    if (revealTimerRef.current) {
+      clearTimeout(revealTimerRef.current);
+      revealTimerRef.current = null;
+    }
+    setRevealedIndex(null);
+  };
+
+  const revealCharacterAt = (index: number) => {
+    if (revealTimerRef.current) {
+      clearTimeout(revealTimerRef.current);
+    }
+    setRevealedIndex(index);
+    revealTimerRef.current = setTimeout(() => {
+      setRevealedIndex(null);
+      revealTimerRef.current = null;
+    }, PASSWORD_REVEAL_MS);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (revealTimerRef.current) {
+        clearTimeout(revealTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     valueRef.current = value;
     if (value === '') {
       selectionRef.current = { start: 0, end: 0 };
+      clearReveal();
     }
   }, [value]);
+
+  useEffect(() => {
+    if (!isSecure) {
+      clearReveal();
+    }
+  }, [isSecure]);
 
   const handleFocus = () => {
     if (Platform.OS !== 'ios') {
@@ -205,6 +244,11 @@ const useIosSecurePasswordField = (
       );
       const nextPos = Math.min(selStart + insertedLen, nextValue.length);
       selectionRef.current = { start: nextPos, end: nextPos };
+      if (insertedLen === 1) {
+        revealCharacterAt(Math.max(0, nextPos - 1));
+      } else {
+        clearReveal();
+      }
     } else {
       const delta = incoming.length - prevLen;
       const nextPos = Math.max(
@@ -212,15 +256,31 @@ const useIosSecurePasswordField = (
         Math.min(selStart + delta, nextValue.length),
       );
       selectionRef.current = { start: nextPos, end: nextPos };
+      if (delta === 1) {
+        revealCharacterAt(Math.max(0, nextPos - 1));
+      } else {
+        clearReveal();
+      }
     }
 
     onChangeValue(nextValue);
   };
 
-  const displayValue =
-    Platform.OS === 'ios' && isSecure
-      ? PASSWORD_MASK_CHAR.repeat(value.length)
-      : value;
+  let displayValue = value;
+  if (Platform.OS === 'ios' && isSecure) {
+    if (
+      revealedIndex != null &&
+      revealedIndex >= 0 &&
+      revealedIndex < value.length
+    ) {
+      displayValue =
+        PASSWORD_MASK_CHAR.repeat(revealedIndex) +
+        value.charAt(revealedIndex) +
+        PASSWORD_MASK_CHAR.repeat(value.length - revealedIndex - 1);
+    } else {
+      displayValue = PASSWORD_MASK_CHAR.repeat(value.length);
+    }
+  }
 
   return {
     inputRef,
@@ -745,7 +805,10 @@ const ChangePassword = ({ navigation }: changePasswordProps) => {
                   secureTextEntry={
                     Platform.OS === 'ios' ? false : !showCurrent
                   }
-                  style={styles.input}
+                  style={[
+                    styles.input,
+                    Platform.OS === 'ios' && !showCurrent && !showCurrent?  styles.passwordDots: styles.input,
+                  ]}
                   placeholder={t('enter_current_password')}
                   placeholderTextColor="rgba(255, 255, 255, 0.48)"
                 />
@@ -794,7 +857,10 @@ const ChangePassword = ({ navigation }: changePasswordProps) => {
                   onSelectionChange={newPasswordField.handleSelectionChange}
                   onChangeText={newPasswordField.handleChangeText}
                   secureTextEntry={Platform.OS === 'ios' ? false : !showNew}
-                  style={styles.input}
+                  style={[
+                    styles.input,
+                    Platform.OS === 'ios' && !showNew &&  !showNew?  styles.passwordDots: styles.input,
+                  ]}
                   placeholder={t('enter_new_password')}
                   placeholderTextColor="rgba(255, 255, 255, 0.48)"
                 />
@@ -846,7 +912,12 @@ const ChangePassword = ({ navigation }: changePasswordProps) => {
                   secureTextEntry={
                     Platform.OS === 'ios' ? false : !showConfirm
                   }
-                  style={styles.input}
+                  style={[
+                    styles.input,
+                    Platform.OS === 'ios' &&
+                      !showConfirm &&
+                      !showConfirm ? styles.passwordDots : styles.input,
+                  ]}
                   placeholder={t('enter_confirm_password')}
                   placeholderTextColor="rgba(255, 255, 255, 0.48)"
                 />
@@ -1086,6 +1157,12 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     fontStyle: 'normal',
     color:"#fff",
+  },
+  passwordDots: {
+    fontSize: 10,
+    lineHeight: 12,
+    letterSpacing: 2.5,
+    fontWeight: 'normal',
   },
   
   logo: {
