@@ -1,7 +1,3 @@
-
-
-
-
 import { BlurView } from '@react-native-community/blur';
 import {
   RouteProp,
@@ -60,7 +56,6 @@ import DeviceInfo from 'react-native-device-info';
 
 import ImagePicker from 'react-native-image-crop-picker';
 import { requestCameraPermission } from '../../utils/COMFUN';
-import Loader from '../../utils/component/Loader';
 
 const { height } = Dimensions.get('window');
 
@@ -483,14 +478,20 @@ const SinglePage = ({ navigation }: SinglePageProps) => {
       setLanguageLoading(true);
       try {
         const res = await getRequest('user/language');
-        if (!cancelled && res?.data) {
-          const sortedLanguages = [...res.data].sort((a, b) => a.id - b.id);
-          setLanguages(sortedLanguages);
+        if (cancelled) {
+          return;
         }
+        if (!res?.data) {
+          if (languages.length > 0) {
+            setLanguageLoading(false);
+          }
+          return;
+        }
+        const sortedLanguages = [...res.data].sort((a, b) => a.id - b.id);
+        setLanguages(sortedLanguages);
+        setLanguageLoading(false);
       } catch (err) {
-        // console.log('Error fetching languages', err);
-      } finally {
-        if (!cancelled) {
+        if (!cancelled && languages.length > 0) {
           setLanguageLoading(false);
         }
       }
@@ -4530,7 +4531,7 @@ useEffect(() => {
             elevation: 9999,
           }}
         >
-          <Loader />
+          <ActivityIndicator size="large" color="#FFFFFF" />
         </View>
       )}
       <PassToastContainer />
