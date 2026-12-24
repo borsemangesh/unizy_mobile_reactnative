@@ -225,9 +225,9 @@ const UserReviews = ({ navigation }: UserReviewsProps) => {
 
     try {
       if (isInitialLoad) {
-        setInitialLoading(true);
+        setInitialLoading(false);
       } else {
-        setIsLoading(true);
+        setIsLoading(false);
       }
 
       const pagesize = 10;
@@ -265,7 +265,7 @@ const UserReviews = ({ navigation }: UserReviewsProps) => {
       setTotalRecords(total);
 
       if (jsonResponse.statusCode === 200) {
-        if (pageNum === 1) {
+        if (pageNum === setFeatureList.length) {
           setFeatureList(reviews);
           if (isInitialLoad) {
             setInitialLoading(false);

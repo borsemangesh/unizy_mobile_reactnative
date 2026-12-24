@@ -69,20 +69,20 @@ import mylistings from '../../../assets/images/mylistingicon.png';
 import mylistings1 from '../../../assets/images/favourite.png';
 
 import homeIcon from '../../../assets/images/tab1.png';
-import searchTabIcon from '../../../assets/images/tab2.png';
-import addIcon from '../../../assets/images/tab3.png';
-import bookmarkIcon from '../../../assets/images/tab4.png';
-import profileIcon from '../../../assets/images/tab5.png';
+import searchTabIcon from '../../assets/images/tab2.png';
+import addIcon from '../../assets/images/tab3.png';
+import bookmarkIcon from '../../assets/images/tab4.png';
+import profileIcon from '../../assets/images/tab5.png';
 import homeIcon1 from '../../../assets/images/filled1.png';
 import searchTabIcon2 from '../../../assets/images/filled2.png';
-import addIcon3 from '../../../assets/images/filled3.png';
+import addIcon3 from '../../assets/images/filled3.png';
 import bookmarkIcon4 from '../../../assets/images/filled4.png';
 import profileIcon5 from '../../../assets/images/filled5.png';
-import SEARCHICON from '../../../assets/images/searchicon.png';
+import SEARCHICON from '../../assets/images/searchicon.png';
 import INFO_ICON from '../../../assets/images/info_icon.png';
 import ALERT_ICON from '../../../assets/images/alerticon.png';
-import PRODUCTION_ICON from '../../../assets/images/producticon.png';
-import NOPRODUCT_ICON from '../../../assets/images/noproduct.png';
+import PRODUCTION_ICON from '../../assets/images/producticon.png';
+import NOPRODUCT_ICON from '../../assets/images/noproduct.png';
 import COMMONSTYLE from '../../utils/CommonStyle';
 import { wp, hp } from '../../utils/component/responsive';
 

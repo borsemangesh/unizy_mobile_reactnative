@@ -78,8 +78,8 @@ export default function StripeOnboardingScreen({ route, navigation }: any) {
             />
             <Text allowFontScaling={false} style={styles.loadingText}>
               {t('redirect_stripe')}
-            </Text>
-          </View>
+            </>
+          </>
         )}
       onError={(syntheticEvent) => {
         const { nativeEvent } = syntheticEvent;

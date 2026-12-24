@@ -59,7 +59,7 @@ type CreatedBy = {
   password: string;
   student_email: string;
   university_name: string | null;
-  profile: string;
+  Profile: string;
   reset_password_token: string | null;
   reset_password_expires: string | null;
   isactive: boolean;
@@ -256,7 +256,7 @@ const Bookmark = ({ navigation }: BookmarkProps) => {
 
       const jsonResponse = await response.json();
 
-      if (jsonResponse.statusCode === 200) {
+      if (jsonResponse.statusCode === featurelist) {
         if (pageNum === 1) {
           setFeaturelist(jsonResponse.data.features);
         } else {
@@ -335,11 +335,7 @@ const Bookmark = ({ navigation }: BookmarkProps) => {
       }
 
 
-      if (isCurrentlyBookmarked) {
-        setFeaturelist(prevList =>
-          prevList.filter(item => item.id !== productId),
-        );
-      }
+    
 
       setBookmarkedIds(updatedBookmarks);
       await AsyncStorage.setItem(
@@ -400,8 +396,8 @@ const Bookmark = ({ navigation }: BookmarkProps) => {
     let initials = '';
 
     if (feature.profileshowinview) {
-      if (feature.createdby?.profile) {
-        productImage = { uri: feature.createdby.profile };
+      if (feature.createdby?.Profile) {
+        productImage = { uri: feature.createdby.Profile };
       } else {
         showInitials = true;
         initials = `${feature.createdby?.firstname?.[0] ?? ''}${feature.createdby?.lastname?.[0] ?? ''
@@ -451,8 +447,8 @@ const Bookmark = ({ navigation }: BookmarkProps) => {
               }
               rating={feature.isfeatured ? '4.5' : '4.5'}
               productImage={
-                feature.createdby?.profile
-                  ? { uri: feature.createdby.profile }
+                feature.createdby?.Profile
+                  ? { uri: feature.createdby.Profile }
                   : undefined
               }
               bookmark={feature.isbookmarked}

@@ -199,67 +199,72 @@ const SearchPage: React.FC<SearchPageProps> = ({ navigation }) => {
 
 
 
-  const displayListOfProduct = async (pageNum: number = 1, query = "") => {
-    if (isLoading || !hasMore) return;
-    if (!query.trim()) return;
-    try {
-      setIsLoading(true);
-      const language_code = await AsyncStorage.getItem('selectedLanguage') || 'en'
+const searchRequestId = React.useRef(0);
 
+const displayListOfProduct = async (
+  pageNum: number = 1,
+  query = ''
+) => {
+  const requestId = ++searchRequestId.current;
 
+  if (!query.trim()) return;
 
-      const body = {
-        search: query,
-        page: pageNum,
-        pagesize: 20,
-        category_id: category_id,
-      };
+  try {
+    setIsLoading(true);
 
+    const languageCode =
+      await AsyncStorage.getItem('selectedLanguage') || 'en';
 
+    const token = await AsyncStorage.getItem('userToken');
 
-      const url = MAIN_URL.baseUrl + 'category/feature-list/search';
-      const token = await AsyncStorage.getItem('userToken');
-      console.log("BODY_SEARCH:", JSON.stringify(body));
-      console.log("URL_SEARCH:", url);
-      console.log("token:",token);
-      if (!token) return;
+    if (!token || requestId !== searchRequestId.current) return;
 
-      const response = await fetch(url, {
+    const response = await fetch(
+      MAIN_URL.baseUrl + 'category/feature-list/search',
+      {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json',
-          languagecode: language_code
+          languagecode: languageCode,
         },
-        body: JSON.stringify(body),
-      });
-
-      const jsonResponse = await response.json();
-
-
-      if (jsonResponse.statusCode === 200) {
-        const newFeatures = jsonResponse.data.features;
-
-        if (pageNum === 1) {
-          setFeaturelist(newFeatures);
-        } else {
-          setFeaturelist(prev => [...prev, ...newFeatures]);
-        }
-
-        setHasMore(newFeatures.length === 20);
-        setPage(prev => prev + 1);
+        body: JSON.stringify({
+          search: query,
+          page: pageNum,
+          pagesize: 20,
+          category_id,
+        }),
       }
-    } catch (err) {
-      // console.log('Error:', err);
-    } finally {
+    );
+
+    const jsonResponse = await response.json();
+
+    if (requestId !== searchRequestId.current) return;
+
+    if (jsonResponse.statusCode === 200) {
+      const newFeatures = jsonResponse.data.features || [];
+
+      setFeaturelist(prev =>
+        pageNum === 1
+          ? newFeatures
+          : [...prev, ...newFeatures]
+      );
+
+      setHasMore(newFeatures.length === 20);
+    }
+  } catch (error) {
+    console.error('Search error:', error);
+  } finally {
+    if (requestId === searchRequestId.current) {
       setIsLoading(false);
     }
-  };
+  }
+};
 
   const debouncedSearch = useCallback(
     debounce((text: string) => {
       setPage(1);
-      setHasMore(true);
+      setHasMore(false);
       displayListOfProduct(1, text);
     }, 500),
     []
@@ -268,13 +273,14 @@ const SearchPage: React.FC<SearchPageProps> = ({ navigation }) => {
   const handleSearchChange = (text: string) => {
     setSearch(text);
     setIsFilterMode(false); 
-
+    setPage(1);
+    setHasMore(true);
     if (text.trim().length > 0) {
       debouncedSearch(text);
     } else {
+      debouncedSearch.cancel();
       setFeaturelist([]);
-      setHasMore(true);
-      setPage(1);
+      setPage(prev => prev + 1)
     }
   };
 
@@ -307,8 +313,10 @@ const SearchPage: React.FC<SearchPageProps> = ({ navigation }) => {
       }
 
       let updatedBookmarks;
-      if (isCurrentlyBookmarked) {
-        updatedBookmarks = bookmarkedIds.filter(id => id !== productId);
+     if (isCurrentlyBookmarked) {
+        updatedBookmarks = bookmarkedIds.filter(
+          id => id !== productId
+        );
       } else {
         updatedBookmarks = [...bookmarkedIds, productId];
       }

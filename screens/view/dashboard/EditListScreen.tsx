@@ -429,14 +429,7 @@ const EditListScreen = ({ navigation }: EditListScreenContentProps) => {
                       : null;
                 }
 
-                initialValues[param.id] = {
-                  ...baseField,
-                  value: isMulti
-                    ? finalValue.map(Number)
-                    : finalValue
-                      ? Number(finalValue)
-                      : null,
-                  other_text: otherText,
+            
                 };
               }
 

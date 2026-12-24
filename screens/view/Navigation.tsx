@@ -345,14 +345,14 @@ export const Navigation = () => {
         />
 
         <Stack.Screen
-          name="StripeOnboardingScreen"
-          component={StripeOnboardingScreen}
+          name="AccountDetails"
+          component={AccountDetails}
           options={{ headerShown: false }}
         />
 
         <Stack.Screen
-          name="AccountDeatils"
-          component={AccountDetails}
+          name="StripeOnboardingScreen"
+          component={StripeOnboardingScreen}
           options={{ headerShown: false }}
         />
 
@@ -397,7 +397,7 @@ export const Navigation = () => {
         />
 
         <Stack.Screen
-          name="SellerInfo"
+          name="SellerInformation"
           component={SellerInfo}
           options={{
             headerShown: false,
@@ -405,7 +405,7 @@ export const Navigation = () => {
           }}
         />
         <Stack.Screen
-          name="SellerInfoHomeSearch"
+          name="SellerInformationHomeSearch"
           component={SellerInfoHomeSearch}
           options={{
             headerShown: false,
@@ -415,7 +415,7 @@ export const Navigation = () => {
         
 
         <Stack.Screen
-          name="BuyerInfo"
+          name="BuyerInformation"
           component={BuyerInfo}
           options={{
             headerShown: false,

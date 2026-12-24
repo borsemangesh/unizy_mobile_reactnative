@@ -302,9 +302,9 @@ const UserListing = ({ navigation }: UserListingProps) => {
       setBookmarkedIds(updatedBookmarks);
       await AsyncStorage.setItem('bookmarkedIds', JSON.stringify(updatedBookmarks));
 
-      if (isCurrentlyBookmarked) {
-        setFeaturelist(prevList => prevList.filter(item => item.id !== productId));
-      }
+      // if (isCurrentlyBookmarked) {
+      //   setFeaturelist(prevList => prevList.filter(item => item.id !== productId));
+      // }
 
 
       setBookmarkedIds(updatedBookmarks);

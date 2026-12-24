@@ -890,14 +890,7 @@ const AddScreen = ({ navigation }: AddScreenContentProps) => {
                 if (response.didCancel || !response.assets) return;
 
                 if (response.assets.length > remainingSlots) {
-                  showToast(
-                    `${t('you_can_select_only')} ${remainingSlots} ${t(
-                      'more_images',
-                    )}`,
-                    'error',
-                  );
-                  return;
-                }
+                 
 
                 const processedImages = await Promise.all(
                   response.assets.map(asset => resizeIfNeeded(asset)),

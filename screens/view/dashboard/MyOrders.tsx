@@ -71,7 +71,7 @@ type Feature = {
 
   featurelist: {
     id: number;
-    created_by: number;
+    Created_By: number;
     category_id: number;
     created_at: string | null;
     updated_at: string;
@@ -202,7 +202,7 @@ const MyOrders = ({ navigation }: MyOrdersProps) => {
   }, [t]);
   
   useEffect(() => {
-    setPage(1);
+    setPage(0);
     displayListOfProduct(selectedCategory?.id ?? null, 1);
   }, [selectedCategory]);
 

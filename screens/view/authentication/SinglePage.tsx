@@ -2951,8 +2951,7 @@ useEffect(() => {
                                   {t('sign_up')}
                                 </Text>
                               </TouchableOpacity>
-                            </View>
-                          </View>
+                            
                         </Animated.View>
                       </>
                     )}

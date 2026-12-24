@@ -2198,8 +2198,6 @@ const EditProfile = ({ navigation }: EditProfileProps) => {
                 {t('update_university_email')}
               </Text>
 
-              <Text allowFontScaling={false} style={styles.notheader}>
-                {t('update_email_info1')}
               </Text>
 
               <View style={[styles.login_container]}>

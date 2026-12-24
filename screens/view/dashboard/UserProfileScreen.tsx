@@ -118,8 +118,7 @@ const UserProfileScreen = ({ navigation }: UserProfileScreenProps) => {
         {
           name: 'Dashboard',
           params: {
-            AddScreenBackactiveTab: 'Bookmark',
-            isNavigate: false,
+            isNavigate: true,
           },
         },
       ],

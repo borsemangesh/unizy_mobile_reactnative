@@ -998,7 +998,7 @@ const createPayload: any = {
                       >
                         {`${userMeta?.firstname?.[0] ?? ''}${
                           userMeta?.lastname?.[0] ?? ''
-                        }`.toUpperCase() || 'NA'}
+                        }`.toUpperCase() || 'NA'
                       </Text>
                     </View>
                   )}

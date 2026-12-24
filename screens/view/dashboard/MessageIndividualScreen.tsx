@@ -950,7 +950,7 @@ const MessagesIndividualScreen = ({
 
     return () => {
       conversation.removeListener('messageAdded', handleNewMessage);
-      conversation.removeListener('messageUpdated', handleMessageUpdated);
+      // conversation.removeListener('messageUpdated', handleMessageUpdated);
       conversation.removeListener(
         'participantUpdated',
         handleParticipantUpdated,

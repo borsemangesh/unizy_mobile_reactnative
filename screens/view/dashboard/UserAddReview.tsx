@@ -175,11 +175,7 @@ const UserAddReview: React.FC<UserAddReviewProps> = ({ navigation }) => {
               </View>
             </TouchableOpacity>
             <View style={{ width: 270 }}>
-              <Text
-                numberOfLines={2}
-                allowFontScaling={false}
-                style={styles.unizyText}
-              >
+              
                 {t('write_a_review')}
               </Text>
             </View>

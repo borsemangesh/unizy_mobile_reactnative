@@ -38,7 +38,7 @@ type MessageScreenProps = {
   navigation: any;
 };
 const MessagesScreen = ({ navigation }: MessageScreenProps) => {
-  const searchIcon = require('../../../assets/images/searchicon.png');
+  const searchIcon = require('../../assets/images/searchicon.png');
   const [search, setSearch] = useState('');
   const [studentList, setStudentList] = useState<any>(null);
   const [initialLoading, setInitialLoading] = useState(true);

@@ -196,12 +196,15 @@ const Notification = ({ navigation }: NotificationProps) => {
         const newData = jsonResponse?.data?.notifications ?? [];
 
 
-          await notifee.setBadgeCount(0);
+          // await notifee.setBadgeCount(0);
 
         if (pageNum === 1) {
+          
           setNotificationList(newData);
         } else {
+          setNotificationList([]);
           setNotificationList(prev => [...prev, ...newData]);
+          
         }
       }
       else if (jsonResponse.statusCode === 401 || jsonResponse.statusCode === 403) {

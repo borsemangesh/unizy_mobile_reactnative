@@ -19,7 +19,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { MAIN_URL } from '../../utils/APIConstant';
 import { useTranslation } from 'react-i18next';
 const bgImage = require('../../../assets/images/backimg.png');
-const searchIcon = require('../../../assets/images/searchicon.png');
+const searchIcon = require('../../assets/images/searchicon.png');
 import { useRoute, RouteProp, useFocusEffect } from '@react-navigation/native';
 import SearchListProductCard from '../../utils/SearchListProductCard';
 import FilterBottomSheet from '../../utils/component/FilterBottomSheet';
@@ -341,6 +341,14 @@ const ProductDetails: React.FC<ProductDetailsProps> = ({ navigation }) => {
         t(data.message),
         data.statusCode === 200 ? 'success' : 'error',
       );
+      setFeaturelist(prevList =>
+        prevList.map(item =>
+          item.id === productId
+            ? { ...item, isbookmarked: !item.isbookmarked }
+            : item,
+        ),
+      );
+      
     } catch (error) {
       console.error('Bookmark error:', error);
 
@@ -409,12 +417,12 @@ const ProductDetails: React.FC<ProductDetailsProps> = ({ navigation }) => {
               infoTitle={item.title}
               inforTitlePrice={
                 item.category_id === 2
-                  ? `£${item.price}/${t('hr')}`
+                  ? `£${item.price.toFixed(2)}/${t('hr')}`
                   : item.category_id === 4
-                  ? `£${item.price}/${t('week')}`
+                  ? `£${item.price.toFixed(2)}/${t('week')}`
                   : item.category_id === 5
-                  ? `£${item.price}/${t('session')}`
-                  : `£${item.price}`
+                  ? `£${item.price.toFixed(2)}/${t('session')}`
+                  : `£${item.price.toFixed(2)}`
               }
               rating={item.avg_rating}
               showInitials={showInitials}
