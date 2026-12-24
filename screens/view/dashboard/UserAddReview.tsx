@@ -169,7 +169,7 @@ const UserAddReview: React.FC<UserAddReviewProps> = ({ navigation }) => {
             >
               <View style={styles.backIconRow}>
                 <Image
-                  source={require('../../../assets/images/back.png')}
+                  source={require('../assets/images/back.png')}
                   style={{ height: 24, width: 24 }}
                 />
               </View>
